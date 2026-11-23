@@ -16,3 +16,4 @@ simulation_resultats_*.csv
 simulation_*.png
 rapport/
 .env.*
+!.env.example

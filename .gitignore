@@ -15,3 +15,4 @@ simulation_paliers.csv
 simulation_resultats_*.csv
 simulation_*.png
 rapport/
+.env.*

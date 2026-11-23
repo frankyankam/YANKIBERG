@@ -1,0 +1,524 @@
+{
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": {
+          "type": "grafana",
+          "uid": "-- Grafana --"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 0,
+  "links": [
+    {
+      "asDropdown": false,
+      "icon": "external link",
+      "includeVars": true,
+      "keepTime": true,
+      "tags": [
+        "marches"
+      ],
+      "targetBlank": false,
+      "title": "Navigation",
+      "tooltip": "",
+      "type": "dashboards",
+      "url": ""
+    }
+  ],
+  "liveNow": false,
+  "panels": [
+    {
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "pg-barres"
+      },
+      "description": "Plus forte progression du cours sur la période",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "fixedColor": "dark-green",
+            "mode": "fixed"
+          },
+          "decimals": 2,
+          "displayName": "${__data.fields.Symbole}",
+          "links": [
+            {
+              "title": "Ouvrir le détail de ${__data.fields.Symbole}",
+              "url": "/d/adhc47s/detail?var-source=${source}&var-horizon=1min&var-symbole=${__data.fields.Symbole}&${__url_time_range}"
+            }
+          ],
+          "min": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": 0
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          },
+          "unit": "percent"
+        }
+      },
+      "gridPos": {
+        "h": 10,
+        "w": 12,
+        "x": 0,
+        "y": 0
+      },
+      "id": 1,
+      "options": {
+        "displayMode": "basic",
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": false
+        },
+        "maxVizHeight": 40,
+        "minVizHeight": 16,
+        "minVizWidth": 8,
+        "namePlacement": "auto",
+        "orientation": "horizontal",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": true
+        },
+        "showUnfilled": true,
+        "sizing": "manual",
+        "textMode": "auto",
+        "valueMode": "color"
+      },
+      "pluginVersion": "13.3.1",
+      "targets": [
+        {
+          "dataset": "pfe",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "pg-barres"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "WITH v AS (\r\n  SELECT\r\n    symbole,\r\n    100 * ((array_agg(cloture  ORDER BY debut_fenetre DESC))[1]\r\n         / (array_agg(ouverture ORDER BY debut_fenetre))[1] - 1) AS variation\r\n  FROM barres\r\n  WHERE source = '$source' AND horizon = '1min'\r\n    AND $__timeFilter(debut_fenetre)\r\n  GROUP BY symbole\r\n)\r\nSELECT symbole AS \"Symbole\", variation AS \"Variation\"\r\nFROM v\r\nWHERE variation > 0\r\nORDER BY variation DESC\r\nLIMIT 5",
+          "refId": "A",
+          "sql": {
+            "columns": [
+              {
+                "parameters": [],
+                "type": "function"
+              }
+            ],
+            "groupBy": [
+              {
+                "property": {
+                  "type": "string"
+                },
+                "type": "groupBy"
+              }
+            ],
+            "limit": 50
+          }
+        }
+      ],
+      "title": "Top hausses",
+      "type": "bargauge"
+    },
+    {
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "pg-barres"
+      },
+      "description": "Plus forte baisse du cours sur la période, en valeur absolue",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "fixedColor": "dark-red",
+            "mode": "fixed"
+          },
+          "decimals": 2,
+          "displayName": "${__data.fields.Symbole}",
+          "links": [
+            {
+              "title": "Ouvrir le détail de ${__data.fields.Symbole}",
+              "url": "/d/adhc47s/detail?var-source=${source}&var-horizon=1min&var-symbole=${__data.fields.Symbole}&${__url_time_range}"
+            }
+          ],
+          "min": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": 0
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          },
+          "unit": "percent"
+        }
+      },
+      "gridPos": {
+        "h": 10,
+        "w": 12,
+        "x": 12,
+        "y": 0
+      },
+      "id": 2,
+      "options": {
+        "displayMode": "basic",
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": false
+        },
+        "maxVizHeight": 40,
+        "minVizHeight": 16,
+        "minVizWidth": 8,
+        "namePlacement": "auto",
+        "orientation": "horizontal",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": true
+        },
+        "showUnfilled": true,
+        "sizing": "manual",
+        "textMode": "auto",
+        "valueMode": "color"
+      },
+      "pluginVersion": "13.3.1",
+      "targets": [
+        {
+          "dataset": "pfe",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "pg-barres"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "WITH v AS (\r\n  SELECT\r\n    symbole,\r\n    100 * ((array_agg(cloture  ORDER BY debut_fenetre DESC))[1]\r\n         / (array_agg(ouverture ORDER BY debut_fenetre))[1] - 1) AS variation\r\n  FROM barres\r\n  WHERE source = '$source' AND horizon = '1min'\r\n    AND $__timeFilter(debut_fenetre)\r\n  GROUP BY symbole\r\n)\r\nSELECT symbole AS \"Symbole\", -variation AS \"Variation\"\r\nFROM v\r\nWHERE variation < 0\r\nORDER BY variation ASC\r\nLIMIT 5",
+          "refId": "A",
+          "sql": {
+            "columns": [
+              {
+                "parameters": [],
+                "type": "function"
+              }
+            ],
+            "groupBy": [
+              {
+                "property": {
+                  "type": "string"
+                },
+                "type": "groupBy"
+              }
+            ],
+            "limit": 50
+          }
+        }
+      ],
+      "title": "Top baisses",
+      "type": "bargauge"
+    },
+    {
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "pg-barres"
+      },
+      "description": "Amplitude entre plus haut et plus bas, rapportée au plus bas",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "fixedColor": "dark-orange",
+            "mode": "fixed"
+          },
+          "decimals": 2,
+          "displayName": "${__data.fields.Symbole}",
+          "links": [
+            {
+              "title": "Ouvrir le détail de ${__data.fields.Symbole}",
+              "url": "/d/adhc47s/detail?var-source=${source}&var-horizon=1min&var-symbole=${__data.fields.Symbole}&${__url_time_range}"
+            }
+          ],
+          "min": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": 0
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          },
+          "unit": "percent"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": ""
+            },
+            "properties": []
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 10,
+        "w": 12,
+        "x": 0,
+        "y": 10
+      },
+      "id": 4,
+      "options": {
+        "displayMode": "basic",
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": false
+        },
+        "maxVizHeight": 40,
+        "minVizHeight": 16,
+        "minVizWidth": 8,
+        "namePlacement": "auto",
+        "orientation": "horizontal",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": true
+        },
+        "showUnfilled": true,
+        "sizing": "manual",
+        "textMode": "auto",
+        "valueMode": "color"
+      },
+      "pluginVersion": "13.3.1",
+      "targets": [
+        {
+          "dataset": "pfe",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "pg-barres"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "\r\nSELECT symbole AS \"Symbole\",\r\n       100 * (max(plus_haut) - min(plus_bas)) / min(plus_bas) AS \"Amplitude\"\r\nFROM barres\r\nWHERE source = '$source' AND horizon = '1min'\r\n  AND $__timeFilter(debut_fenetre)\r\nGROUP BY symbole\r\nORDER BY 2 DESC\r\nLIMIT 5",
+          "refId": "A",
+          "sql": {
+            "columns": [
+              {
+                "parameters": [],
+                "type": "function"
+              }
+            ],
+            "groupBy": [
+              {
+                "property": {
+                  "type": "string"
+                },
+                "type": "groupBy"
+              }
+            ],
+            "limit": 50
+          }
+        }
+      ],
+      "title": "Les plus volatils",
+      "type": "bargauge"
+    },
+    {
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "pg-barres"
+      },
+      "description": "Montant total échangé en dollars sur la période",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "fixedColor": "dark-blue",
+            "mode": "fixed"
+          },
+          "decimals": 1,
+          "displayName": "${__data.fields.Symbole}",
+          "links": [
+            {
+              "title": "Ouvrir le détail de ${__data.fields.Symbole}",
+              "url": "/d/adhc47s/detail?var-source=${source}&var-horizon=1min&var-symbole=${__data.fields.Symbole}&${__url_time_range}"
+            }
+          ],
+          "min": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": 0
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          },
+          "unit": "currencyUSD"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": ""
+            },
+            "properties": []
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 10,
+        "w": 12,
+        "x": 12,
+        "y": 10
+      },
+      "id": 3,
+      "options": {
+        "displayMode": "basic",
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": false
+        },
+        "maxVizHeight": 40,
+        "minVizHeight": 16,
+        "minVizWidth": 8,
+        "namePlacement": "auto",
+        "orientation": "horizontal",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": true
+        },
+        "showUnfilled": true,
+        "sizing": "manual",
+        "textMode": "auto",
+        "valueMode": "color"
+      },
+      "pluginVersion": "13.3.1",
+      "targets": [
+        {
+          "dataset": "pfe",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "pg-barres"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "\r\nSELECT symbole AS \"Symbole\", sum(montant_usd) AS \"Volume\"\r\nFROM barres\r\nWHERE source = '$source' AND horizon = '1min'\r\n  AND $__timeFilter(debut_fenetre)\r\nGROUP BY symbole\r\nORDER BY 2 DESC\r\nLIMIT 5",
+          "refId": "A",
+          "sql": {
+            "columns": [
+              {
+                "parameters": [],
+                "type": "function"
+              }
+            ],
+            "groupBy": [
+              {
+                "property": {
+                  "type": "string"
+                },
+                "type": "groupBy"
+              }
+            ],
+            "limit": 50
+          }
+        }
+      ],
+      "title": "Les plus échangés",
+      "type": "bargauge"
+    }
+  ],
+  "preload": false,
+  "refresh": "",
+  "schemaVersion": 42,
+  "tags": [
+    "plateforme",
+    "marches"
+  ],
+  "templating": {
+    "list": [
+      {
+        "allowCustomValue": false,
+        "current": {
+          "text": "Cryptos . Binance",
+          "value": "binance"
+        },
+        "hide": 0,
+        "includeAll": false,
+        "label": "Marché",
+        "multi": false,
+        "name": "source",
+        "options": [],
+        "query": "Cryptos . Binance : binance, Actions . Finnhub : finnhub",
+        "skipUrlSync": false,
+        "type": "custom",
+        "valuesFormat": "csv"
+      }
+    ]
+  },
+  "time": {
+    "from": "2026-11-16T14:00:00.000Z",
+    "to": "2026-11-16T15:00:00.000Z"
+  },
+  "timepicker": {
+    "refresh_intervals": [
+      "5s",
+      "10s",
+      "30s",
+      "1m",
+      "5m",
+      "15m",
+      "30m",
+      "1h",
+      "2h",
+      "1d"
+    ]
+  },
+  "timezone": "browser",
+  "title": "Classements",
+  "uid": "adszl2g",
+  "version": 13
+}

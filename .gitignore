@@ -1,0 +1,17 @@
+# Secrets : ne jamais publier
+.env
+certs/
+
+# Python
+venv/
+__pycache__/
+*.pyc
+
+# Fichiers produits à l'exécution
+checkpoints/
+spark/ARRET
+spark/mesures/
+simulation_paliers.csv
+simulation_resultats_*.csv
+simulation_*.png
+rapport/

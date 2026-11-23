@@ -1,0 +1,22 @@
+# Source de données Grafana, déclarée par fichier (provisioning) : elle est recréée à
+# l'identique à chaque démarrage, sans configuration manuelle dans l'interface.
+# Grafana se connecte avec le rôle lecteur_grafana (lecture seule) ; le mot de passe
+# vient de la variable d'environnement LECTEUR_PASSWORD, donc du fichier .env.
+apiVersion: 1
+
+datasources:
+  - name: PostgreSQL barres
+    uid: pg-barres
+    type: grafana-postgresql-datasource
+    access: proxy
+    url: postgres:5432
+    user: lecteur_grafana
+    isDefault: true
+    editable: false
+    jsonData:
+      database: pfe
+      sslmode: disable          # réseau interne Docker ; TLS en perspective
+      postgresVersion: 1800
+      timescaledb: false
+    secureJsonData:
+      password: ${LECTEUR_PASSWORD}

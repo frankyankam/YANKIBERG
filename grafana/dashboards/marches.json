@@ -1,0 +1,549 @@
+{
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": {
+          "type": "grafana",
+          "uid": "-- Grafana --"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 0,
+  "links": [
+    {
+      "asDropdown": false,
+      "icon": "external link",
+      "includeVars": true,
+      "keepTime": true,
+      "tags": [
+        "marches"
+      ],
+      "targetBlank": false,
+      "title": "Navigation",
+      "tooltip": "",
+      "type": "dashboards",
+      "url": ""
+    }
+  ],
+  "liveNow": false,
+  "panels": [
+    {
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "pg-barres"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "fixedColor": "dark-blue",
+            "mode": "fixed"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": 0
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          }
+        }
+      },
+      "gridPos": {
+        "h": 6,
+        "w": 12,
+        "x": 0,
+        "y": 0
+      },
+      "id": 2,
+      "options": {
+        "colorMode": "none",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "percentChangeColorMode": "standard",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showPercentChange": true,
+        "textMode": "auto",
+        "wideLayout": true
+      },
+      "pluginVersion": "13.3.1",
+      "targets": [
+        {
+          "dataset": "pfe",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "pg-barres"
+          },
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "WITH top AS (\r\n  SELECT symbole\r\n  FROM barres\r\n  WHERE source = '$source' AND horizon = '1min'\r\n    AND classe_actif IN ($classe)\r\n    AND $__timeFilter(debut_fenetre)\r\n  GROUP BY symbole\r\n  ORDER BY sum(montant_usd) DESC\r\n  LIMIT 3\r\n),\r\nb AS (\r\n  SELECT symbole, debut_fenetre, fin_fenetre, ouverture, cloture\r\n  FROM barres\r\n  WHERE source = '$source' AND horizon = '1min'\r\n    AND symbole IN (SELECT symbole FROM top)\r\n    AND $__timeFilter(debut_fenetre)\r\n)\r\nSELECT fin_fenetre AS time, symbole AS metric, cloture AS value FROM b\r\nUNION ALL\r\nSELECT min(debut_fenetre), symbole, (array_agg(ouverture ORDER BY debut_fenetre))[1]\r\nFROM b GROUP BY symbole\r\nORDER BY 1",
+          "refId": "A",
+          "sql": {
+            "columns": [
+              {
+                "parameters": [],
+                "type": "function"
+              }
+            ],
+            "groupBy": [
+              {
+                "property": {
+                  "type": "string"
+                },
+                "type": "groupBy"
+              }
+            ],
+            "limit": 50
+          }
+        }
+      ],
+      "title": "Les plus échangés",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "pg-barres"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": 0
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Volume échangé",
+              "scope": "series"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "currencyUSD"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Trades traités",
+              "scope": "series"
+            },
+            "properties": [
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 6,
+        "w": 12,
+        "x": 12,
+        "y": 0
+      },
+      "id": 3,
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "percentChangeColorMode": "standard",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showPercentChange": false,
+        "textMode": "auto",
+        "wideLayout": true
+      },
+      "pluginVersion": "13.3.1",
+      "targets": [
+        {
+          "dataset": "pfe",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "pg-barres"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT\r\n  sum(montant_usd)        AS \"Volume échangé\",\r\n  sum(nb_trades)          AS \"Trades traités\",\r\n  count(DISTINCT symbole) AS \"Symboles actifs\"\r\nFROM barres\r\nWHERE source = '$source' AND horizon = '1min'\r\n  AND classe_actif IN ($classe)\r\n  AND $__timeFilter(debut_fenetre)",
+          "refId": "A",
+          "sql": {
+            "columns": [
+              {
+                "parameters": [],
+                "type": "function"
+              }
+            ],
+            "groupBy": [
+              {
+                "property": {
+                  "type": "string"
+                },
+                "type": "groupBy"
+              }
+            ],
+            "limit": 50
+          }
+        }
+      ],
+      "title": "Activité du marché",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "pg-barres"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "footer": {
+              "reducers": []
+            },
+            "inspect": false
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": 0
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Variation",
+              "scope": "series"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "dark-red",
+                      "value": 0
+                    },
+                    {
+                      "color": "dark-green",
+                      "value": 0
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Volume (USD)",
+              "scope": "series"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "currencyUSD"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Trades",
+              "scope": "series"
+            },
+            "properties": [
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Classe",
+              "scope": "series"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "options": {
+                      "action": {
+                        "index": 4,
+                        "text": "Action"
+                      },
+                      "action_tokenisee": {
+                        "index": 2,
+                        "text": "Action tokenisée"
+                      },
+                      "crypto": {
+                        "index": 0,
+                        "text": "Crypto"
+                      },
+                      "devise": {
+                        "index": 3,
+                        "text": "Devise"
+                      },
+                      "or_tokenise": {
+                        "index": 1,
+                        "text": "Or tokenisé"
+                      }
+                    },
+                    "type": "value"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Symbole",
+              "scope": "series"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Ouvrir le détail de ${__value.raw}",
+                    "url": "/d/adhc47s/detail?var-source=${source}&var-horizon=1min&var-symbole=${__value.raw}&${__url_time_range}"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 13,
+        "w": 24,
+        "x": 0,
+        "y": 6
+      },
+      "id": 1,
+      "options": {
+        "cellHeight": "sm",
+        "showHeader": true,
+        "zebraStriping": false
+      },
+      "pluginVersion": "13.3.1",
+      "targets": [
+        {
+          "dataset": "pfe",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "pg-barres"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT\r\n  symbole                                                   AS \"Symbole\",\r\n  classe_actif                                              AS \"Classe\",\r\n  (array_agg(cloture ORDER BY debut_fenetre DESC))[1]       AS \"Dernier cours\",\r\n  100 * ((array_agg(cloture  ORDER BY debut_fenetre DESC))[1]\r\n       / (array_agg(ouverture ORDER BY debut_fenetre))[1] - 1) AS \"Variation\",\r\n  min(plus_bas)                                             AS \"Plus bas\",\r\n  max(plus_haut)                                            AS \"Plus haut\",\r\n  sum(montant_usd)                                          AS \"Volume (USD)\",\r\n  sum(nb_trades)                                            AS \"Trades\"\r\nFROM barres\r\nWHERE source = '$source'\r\n  AND horizon = '1min'\r\n  AND classe_actif IN ($classe)\r\n  AND $__timeFilter(debut_fenetre)\r\nGROUP BY symbole, classe_actif\r\nORDER BY \"Volume (USD)\" DESC",
+          "refId": "A",
+          "sql": {
+            "columns": [
+              {
+                "parameters": [],
+                "type": "function"
+              }
+            ],
+            "groupBy": [
+              {
+                "property": {
+                  "type": "string"
+                },
+                "type": "groupBy"
+              }
+            ],
+            "limit": 50
+          }
+        }
+      ],
+      "title": "Symboles suivis",
+      "type": "table"
+    }
+  ],
+  "preload": false,
+  "refresh": "",
+  "schemaVersion": 42,
+  "tags": [
+    "plateforme",
+    "marches"
+  ],
+  "templating": {
+    "list": [
+      {
+        "allowCustomValue": false,
+        "current": {
+          "text": "Cryptos . Binance",
+          "value": "binance"
+        },
+        "hide": 0,
+        "includeAll": false,
+        "label": "Marché",
+        "multi": false,
+        "name": "source",
+        "options": [],
+        "query": "Cryptos . Binance : binance ,  Actions . Finnhub : finnhub",
+        "skipUrlSync": false,
+        "type": "custom",
+        "valuesFormat": "csv"
+      },
+      {
+        "allowCustomValue": false,
+        "current": {
+          "text": "All",
+          "value": [
+            "$__all"
+          ]
+        },
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "pg-barres"
+        },
+        "definition": "SELECT DISTINCT classe_actif FROM barres WHERE source = '$source' ORDER BY 1",
+        "hide": 0,
+        "includeAll": true,
+        "label": "Classe",
+        "multi": true,
+        "name": "classe",
+        "options": [],
+        "query": {
+          "dataset": "pfe",
+          "editorMode": "code",
+          "format": "table",
+          "query": "SELECT DISTINCT classe_actif FROM barres WHERE source = '$source' ORDER BY 1",
+          "rawQuery": true,
+          "rawSql": "SELECT DISTINCT classe_actif FROM barres WHERE source = '$source' ORDER BY 1",
+          "refId": "SQLVariableQueryEditor-VariableQuery",
+          "sql": {
+            "columns": [
+              {
+                "parameters": [],
+                "type": "function"
+              }
+            ],
+            "groupBy": [
+              {
+                "property": {
+                  "type": "string"
+                },
+                "type": "groupBy"
+              }
+            ],
+            "limit": 50
+          }
+        },
+        "refresh": 1,
+        "regex": "",
+        "regexApplyTo": "value",
+        "skipUrlSync": false,
+        "sort": 0,
+        "type": "query"
+      }
+    ]
+  },
+  "time": {
+    "from": "2026-11-16T14:00:00.000Z",
+    "to": "2026-11-16T15:00:00.000Z"
+  },
+  "timepicker": {
+    "refresh_intervals": [
+      "5s",
+      "10s",
+      "30s",
+      "1m",
+      "5m",
+      "15m",
+      "30m",
+      "1h",
+      "2h",
+      "1d"
+    ]
+  },
+  "timezone": "browser",
+  "title": "Marchés",
+  "uid": "adf7dlx",
+  "version": 20
+}

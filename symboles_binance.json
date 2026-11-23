@@ -1,0 +1,305 @@
+{
+  "date": "2026-10-06 12:30:13",
+  "symboles": [
+    {
+      "symbole": "BTCUSDT",
+      "categorie": "crypto",
+      "volume_usdt": 1166330811.082628,
+      "trades_24h": 2722775
+    },
+    {
+      "symbole": "ETHUSDT",
+      "categorie": "crypto",
+      "volume_usdt": 646820851.20153,
+      "trades_24h": 2072804
+    },
+    {
+      "symbole": "ZECUSDT",
+      "categorie": "crypto",
+      "volume_usdt": 196567260.89089,
+      "trades_24h": 448754
+    },
+    {
+      "symbole": "SOLUSDT",
+      "categorie": "crypto",
+      "volume_usdt": 170495966.93744,
+      "trades_24h": 458507
+    },
+    {
+      "symbole": "NEARUSDT",
+      "categorie": "crypto",
+      "volume_usdt": 131656929.3606,
+      "trades_24h": 556918
+    },
+    {
+      "symbole": "XRPUSDT",
+      "categorie": "crypto",
+      "volume_usdt": 119737953.46237,
+      "trades_24h": 359213
+    },
+    {
+      "symbole": "SUIUSDT",
+      "categorie": "crypto",
+      "volume_usdt": 84380620.83284,
+      "trades_24h": 558775
+    },
+    {
+      "symbole": "ADAUSDT",
+      "categorie": "crypto",
+      "volume_usdt": 68810723.63969,
+      "trades_24h": 234807
+    },
+    {
+      "symbole": "BNBUSDT",
+      "categorie": "crypto",
+      "volume_usdt": 68286076.184,
+      "trades_24h": 411456
+    },
+    {
+      "symbole": "RLCUSDT",
+      "categorie": "crypto",
+      "volume_usdt": 56859603.2128,
+      "trades_24h": 689367
+    },
+    {
+      "symbole": "ENAUSDT",
+      "categorie": "crypto",
+      "volume_usdt": 51523164.364528,
+      "trades_24h": 238695
+    },
+    {
+      "symbole": "UNIUSDT",
+      "categorie": "crypto",
+      "volume_usdt": 50325636.94753,
+      "trades_24h": 185266
+    },
+    {
+      "symbole": "AVAXUSDT",
+      "categorie": "crypto",
+      "volume_usdt": 49353301.63318,
+      "trades_24h": 329333
+    },
+    {
+      "symbole": "QNTUSDT",
+      "categorie": "crypto",
+      "volume_usdt": 47829310.09869,
+      "trades_24h": 352383
+    },
+    {
+      "symbole": "HYPEUSDT",
+      "categorie": "crypto",
+      "volume_usdt": 46717125.1666,
+      "trades_24h": 80559
+    },
+    {
+      "symbole": "DOGEUSDT",
+      "categorie": "crypto",
+      "volume_usdt": 38825914.95574,
+      "trades_24h": 277407
+    },
+    {
+      "symbole": "SPCXBUSDT",
+      "categorie": "action_tokenisee",
+      "volume_usdt": 33752137.35241,
+      "trades_24h": 88143
+    },
+    {
+      "symbole": "TAOUSDT",
+      "categorie": "crypto",
+      "volume_usdt": 31752845.37741,
+      "trades_24h": 164435
+    },
+    {
+      "symbole": "AAVEUSDT",
+      "categorie": "crypto",
+      "volume_usdt": 29338928.51235,
+      "trades_24h": 175791
+    },
+    {
+      "symbole": "FILUSDT",
+      "categorie": "crypto",
+      "volume_usdt": 29134323.967197,
+      "trades_24h": 319459
+    },
+    {
+      "symbole": "WLDUSDT",
+      "categorie": "crypto",
+      "volume_usdt": 27240703.86085,
+      "trades_24h": 188982
+    },
+    {
+      "symbole": "XAUTUSDT",
+      "categorie": "or_tokenise",
+      "volume_usdt": 26868619.344172,
+      "trades_24h": 63054
+    },
+    {
+      "symbole": "FETUSDT",
+      "categorie": "crypto",
+      "volume_usdt": 25361329.11424,
+      "trades_24h": 110449
+    },
+    {
+      "symbole": "LINKUSDT",
+      "categorie": "crypto",
+      "volume_usdt": 24078673.23918,
+      "trades_24h": 222112
+    },
+    {
+      "symbole": "ZROUSDT",
+      "categorie": "crypto",
+      "volume_usdt": 23565832.44021,
+      "trades_24h": 202997
+    },
+    {
+      "symbole": "PUMPUSDT",
+      "categorie": "crypto",
+      "volume_usdt": 23014535.193276,
+      "trades_24h": 179625
+    },
+    {
+      "symbole": "TRXUSDT",
+      "categorie": "crypto",
+      "volume_usdt": 22334188.8132,
+      "trades_24h": 53694
+    },
+    {
+      "symbole": "ONDOUSDT",
+      "categorie": "crypto",
+      "volume_usdt": 21594078.30959,
+      "trades_24h": 79688
+    },
+    {
+      "symbole": "ORCAUSDT",
+      "categorie": "crypto",
+      "volume_usdt": 21441940.12897,
+      "trades_24h": 182381
+    },
+    {
+      "symbole": "MOVRUSDT",
+      "categorie": "crypto",
+      "volume_usdt": 21186555.099773,
+      "trades_24h": 131309
+    },
+    {
+      "symbole": "PEPEUSDT",
+      "categorie": "crypto",
+      "volume_usdt": 21001290.47942749,
+      "trades_24h": 57185
+    },
+    {
+      "symbole": "LTCUSDT",
+      "categorie": "crypto",
+      "volume_usdt": 20560932.43166,
+      "trades_24h": 157490
+    },
+    {
+      "symbole": "XLMUSDT",
+      "categorie": "crypto",
+      "volume_usdt": 18427754.6125,
+      "trades_24h": 92796
+    },
+    {
+      "symbole": "RADUSDT",
+      "categorie": "crypto",
+      "volume_usdt": 18058264.8252,
+      "trades_24h": 116714
+    },
+    {
+      "symbole": "MUBARAKUSDT",
+      "categorie": "crypto",
+      "volume_usdt": 17875452.164504,
+      "trades_24h": 184372
+    },
+    {
+      "symbole": "API3USDT",
+      "categorie": "crypto",
+      "volume_usdt": 17840402.826076,
+      "trades_24h": 244817
+    },
+    {
+      "symbole": "ARBUSDT",
+      "categorie": "crypto",
+      "volume_usdt": 17733713.1745,
+      "trades_24h": 73659
+    },
+    {
+      "symbole": "GTCUSDT",
+      "categorie": "crypto",
+      "volume_usdt": 17002267.061014,
+      "trades_24h": 238961
+    },
+    {
+      "symbole": "ICPUSDT",
+      "categorie": "crypto",
+      "volume_usdt": 15364047.98484,
+      "trades_24h": 104165
+    },
+    {
+      "symbole": "PENGUUSDT",
+      "categorie": "crypto",
+      "volume_usdt": 14832072.045937,
+      "trades_24h": 131126
+    },
+    {
+      "symbole": "SANDUSDT",
+      "categorie": "crypto",
+      "volume_usdt": 14386480.46999,
+      "trades_24h": 165231
+    },
+    {
+      "symbole": "MARSCOINUSDT",
+      "categorie": "crypto",
+      "volume_usdt": 14257889.59119,
+      "trades_24h": 82495
+    },
+    {
+      "symbole": "APTUSDT",
+      "categorie": "crypto",
+      "volume_usdt": 13430184.53342,
+      "trades_24h": 116792
+    },
+    {
+      "symbole": "ASTERUSDT",
+      "categorie": "crypto",
+      "volume_usdt": 13358967.329541,
+      "trades_24h": 87740
+    },
+    {
+      "symbole": "EURUSDT",
+      "categorie": "devise",
+      "volume_usdt": 13110947.20323,
+      "trades_24h": 22618
+    },
+    {
+      "symbole": "TRUMPUSDT",
+      "categorie": "crypto",
+      "volume_usdt": 12904269.00022,
+      "trades_24h": 55437
+    },
+    {
+      "symbole": "PAXGUSDT",
+      "categorie": "or_tokenise",
+      "volume_usdt": 12330176.321309,
+      "trades_24h": 26342
+    },
+    {
+      "symbole": "SNDKBUSDT",
+      "categorie": "action_tokenisee",
+      "volume_usdt": 12163921.884311,
+      "trades_24h": 78398
+    },
+    {
+      "symbole": "DOTUSDT",
+      "categorie": "crypto",
+      "volume_usdt": 12125703.75393,
+      "trades_24h": 79709
+    },
+    {
+      "symbole": "HBARUSDT",
+      "categorie": "crypto",
+      "volume_usdt": 12104910.97482,
+      "trades_24h": 70639
+    }
+  ]
+}

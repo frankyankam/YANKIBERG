@@ -25,7 +25,7 @@ CERTIFICAT_AUTORITE = RACINE / "certs" / "ca" / "ca.crt"
 
 MOTS_DE_PASSE = {
     "admin": "KAFKA_ADMIN_PASSWORD",
-    "adaptateur": "KAFKA_ADAPTATEUR_PASSWORD",
+    "adaptateur": "KAFKA_ADAPTATEUR_PASSWORD", "spark": "KAFKA_SPARK_PASSWORD",
     "chargeur": "KAFKA_CHARGEUR_PASSWORD",
 }
 

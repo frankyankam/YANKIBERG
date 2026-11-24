@@ -34,6 +34,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from confluent_kafka import KafkaException, Producer
+from config_kafka import config_kafka
 
 KAFKA = "localhost:9092"
 TOPIC = "trades-bruts"
@@ -52,7 +53,7 @@ def rapport_livraison(err, msg):
 
 def creer_producteur():
     return Producer({
-        "bootstrap.servers": KAFKA,
+        **config_kafka("adaptateur"),
         "client.id": f"simulateur-{socket.gethostname()}",
         "enable.idempotence": True,   # comme les adaptateurs : pas de doublon en cas de nouvel envoi
         "acks": "all",

@@ -11,6 +11,7 @@ Lancement : python creer_topics.py
 """
 
 from confluent_kafka.admin import AdminClient, NewTopic
+from config_kafka import config_kafka
 
 KAFKA_BOOTSTRAP = "localhost:9092"
 REPLICATION = 1   # un seul broker dans l'environnement de développement
@@ -24,7 +25,7 @@ TOPICS = {
 
 
 def main():
-    admin = AdminClient({"bootstrap.servers": KAFKA_BOOTSTRAP})
+    admin = AdminClient({**config_kafka("admin")})
 
     # 1. Topics déjà présents
     existants = admin.list_topics(timeout=10).topics

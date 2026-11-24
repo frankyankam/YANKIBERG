@@ -30,6 +30,7 @@ import uuid
 
 import psycopg
 from confluent_kafka import Consumer
+from config_kafka import config_kafka
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -114,7 +115,7 @@ def main():
 
     groupe = f"{GROUPE}-rejeu-{uuid.uuid4()}" if args.rejouer else GROUPE
     consommateur = Consumer({
-        "bootstrap.servers": KAFKA_BOOTSTRAP,
+        **config_kafka("chargeur"),
         "group.id": groupe,
         "auto.offset.reset": "earliest",      # premier lancement : tout l'historique du topic
         "enable.auto.commit": False,          # la position n'est validée qu'après l'écriture en base

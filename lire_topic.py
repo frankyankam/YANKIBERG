@@ -11,6 +11,7 @@ import uuid
 from collections import Counter
 
 from confluent_kafka import Consumer
+from config_kafka import config_kafka
 
 KAFKA_BOOTSTRAP = "localhost:9092"
 ATTENTE_MAX_S = 5   # on s'arrête après 5 s sans nouveau message
@@ -25,7 +26,7 @@ def main():
     # Un groupe de consommateurs neuf à chaque lancement : on relit tout le topic depuis le début,
     # sans perturber aucun autre consommateur.
     consommateur = Consumer({
-        "bootstrap.servers": KAFKA_BOOTSTRAP,
+        **config_kafka("admin"),
         "group.id": f"lecture-{uuid.uuid4()}",
         "auto.offset.reset": "earliest",
         "enable.auto.commit": False,

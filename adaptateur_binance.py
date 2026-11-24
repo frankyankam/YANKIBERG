@@ -3,9 +3,10 @@ import time
 import websocket
 from collections import Counter
 from confluent_kafka import Producer, KafkaException
+from config_kafka import config_kafka
 
 producer = Producer({
-    "bootstrap.servers": "localhost:9092",
+    **config_kafka("adaptateur"),
     "enable.idempotence": True,
 })
 TOPIC = "trades-bruts"

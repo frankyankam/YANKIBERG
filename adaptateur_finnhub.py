@@ -5,13 +5,14 @@ import websocket
 from collections import Counter
 from dotenv import load_dotenv
 from confluent_kafka import Producer, KafkaException
+from config_kafka import config_kafka
 
 load_dotenv()
 CLE = os.getenv("FINNHUB_API_KEY")
 URL = f"wss://ws.finnhub.io?token={CLE}"
 
 producer = Producer({
-    "bootstrap.servers": "localhost:9092",
+    **config_kafka("adaptateur"),
     "enable.idempotence": True,
 })
 TOPIC = "trades-bruts"

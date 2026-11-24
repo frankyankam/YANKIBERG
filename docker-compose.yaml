@@ -69,6 +69,9 @@ services:
     hostname: spark-master
     container_name: spark-master
     command: /opt/spark/bin/spark-class org.apache.spark.deploy.master.Master
+    environment:
+      # mot de passe du compte Kafka « spark », lu par spark/config_kafka_spark.py
+      KAFKA_SPARK_PASSWORD: ${KAFKA_SPARK_PASSWORD:?KAFKA_SPARK_PASSWORD manquant dans .env}
     ports:
       - '127.0.0.1:8080:8080'   # interface du cluster
       - '127.0.0.1:4040:4040'   # interface du traitement en cours
@@ -76,6 +79,7 @@ services:
       - ./spark:/app
       - spark_ivy:/opt/spark/ivy
       - spark_checkpoints:/opt/spark/checkpoints
+      - ./certs/ca/ca.crt:/opt/spark/certs/ca.crt:ro   # certificat de l'autorité : vérifie le broker
     mem_limit: 2g
     depends_on:
       - broker
@@ -95,6 +99,7 @@ services:
     volumes:
       - ./spark:/app
       - spark_checkpoints:/opt/spark/checkpoints
+      - ./certs/ca/ca.crt:/opt/spark/certs/ca.crt:ro   # les exécuteurs lisent Kafka : même vérification
     mem_limit: 4g
     depends_on:
       - spark-master

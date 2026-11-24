@@ -25,6 +25,7 @@ docker exec spark-master touch /app/ARRET
 """
 
 from pyspark.sql import SparkSession
+from config_kafka_spark import options_kafka
 from pyspark.sql.functions import (
     col, window, struct, when, lit, from_json, timestamp_millis,
     min, max, sum, count, min_by, max_by,
@@ -75,7 +76,7 @@ def lire_trades_valides(spark):
     flux = (
         spark.readStream
         .format("kafka")
-        .option("kafka.bootstrap.servers", KAFKA_BOOTSTRAP)
+        .options(**options_kafka())
         .option("subscribe", TOPIC_ENTREE)
         .option("startingOffsets", STARTING_OFFSETS)
         .load()
@@ -165,7 +166,7 @@ def demarrer(df, nom, mode):
         df.writeStream
         .queryName(nom)
         .format("kafka")
-        .option("kafka.bootstrap.servers", KAFKA_BOOTSTRAP)
+        .options(**options_kafka())
         .option("topic", TOPIC_SORTIE)
         .option("checkpointLocation", f"{DOSSIER_CHECKPOINTS}/{nom}")
         .outputMode(mode)

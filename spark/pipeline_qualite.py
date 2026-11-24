@@ -7,7 +7,7 @@ Trois requêtes Spark lisent le topic trades-bruts et écrivent dans Kafka :
   3. trades rejetés, avec leur motif                                        -> trades-rejetes
 
 Toutes les 30 s, un bilan cumulé est affiché pour chaque requête, et chaque lot
-traité est enregistré dans /app/mesures/progression_<date>.csv (spark/mesures/ côté
+traité est enregistré dans /app/execution/mesures/progression_<date>.csv (spark/execution/mesures/ côté
 projet) : débit reçu, débit traité, durée du lot. Ces mesures servent à la simulation
 Big Data et à la surveillance de la plateforme.
 
@@ -23,7 +23,7 @@ docker exec -it spark-master /opt/spark/bin/spark-submit \
   /app/pipeline_qualite.py
 
 Arrêt propre (dans un autre terminal) :
-docker exec spark-master touch /app/ARRET
+docker exec spark-master touch /app/execution/ARRET
 """
 
 import csv
@@ -31,6 +31,7 @@ import time
 import os
 from datetime import datetime
 from pyspark.sql import SparkSession
+from config_kafka_spark import options_kafka
 from pyspark.sql.functions import col, from_json, timestamp_millis, to_json, struct
 
 # Schéma et règles de qualité : le même code que celui testé (20 / 20)
@@ -42,8 +43,8 @@ DOSSIER_CHECKPOINTS = "/opt/spark/checkpoints/pipeline_qualite"
 WATERMARK = "30 seconds"            # désordre normal + blocages courts d'un adaptateur
 PERIODE_BILAN_S = 30                # affichage du bilan toutes les 30 s
 CHAMPS = [champ.name for champ in SCHEMA.fields]
-FICHIER_ARRET = "/app/ARRET"        # sa création demande un arrêt propre du pipeline
-DOSSIER_MESURES = "/app/mesures"    # un fichier CSV de mesures par exécution
+FICHIER_ARRET = "/app/execution/ARRET"        # sa création demande un arrêt propre du pipeline
+DOSSIER_MESURES = "/app/execution/mesures"    # un fichier CSV de mesures par exécution
 COLONNES_MESURES = ["heure_utc", "requete", "lot", "lignes_entree", "debit_entree_par_s",
                     "debit_traite_par_s", "duree_lot_ms", "lignes_sortie", "cles_en_memoire",
                     "ignores_retard"]
@@ -62,7 +63,7 @@ def lire_trades(spark):
     flux = (
         spark.readStream
         .format("kafka")
-        .option("kafka.bootstrap.servers", KAFKA_BOOTSTRAP)
+        .options(**options_kafka())
         .option("subscribe", TOPIC)
         .option("startingOffsets", "latest")
         .load()
@@ -108,7 +109,7 @@ def demarrer(df, nom, topic):
         df.writeStream
         .queryName(nom)
         .format("kafka")
-        .option("kafka.bootstrap.servers", KAFKA_BOOTSTRAP)
+        .options(**options_kafka())
         .option("topic", topic)
         .option("checkpointLocation", f"{DOSSIER_CHECKPOINTS}/{nom}")
         .trigger(processingTime="10 seconds")

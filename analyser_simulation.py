@@ -2,7 +2,7 @@
 Analyse de la simulation Big Data (test de montée en charge).
 
 Relie les paliers du simulateur (simulation_paliers.csv) aux mesures de chaque
-lot Spark (spark/mesures/progression_*.csv) et calcule, pour chaque palier :
+lot Spark (spark/execution/mesures/progression_*.csv) et calcule, pour chaque palier :
   - le débit envoyé par le simulateur ;
   - le débit réellement lu par l'étage 1 (contrôle qualité) ;
   - la durée moyenne et maximale des lots, pour l'étage 1 et pour l'étage 2
@@ -20,7 +20,7 @@ Produit un tableau dans le terminal, un CSV de synthèse et un graphique PNG.
 Lancement (racine du projet, venv activé ; matplotlib requis) :
     python analyser_simulation.py                                   # dernier fichier de mesures
     python analyser_simulation.py --scenario 4coeurs
-    python analyser_simulation.py --mesures spark/mesures/progression_20261120_101500.csv
+    python analyser_simulation.py --mesures spark/execution/mesures/progression_20261120_101500.csv
 """
 
 import argparse
@@ -45,9 +45,9 @@ def lire_csv(chemin):
 
 
 def dernier_fichier_mesures():
-    fichiers = sorted(Path("spark/mesures").glob("progression_*.csv"))
+    fichiers = sorted(Path("spark/execution/mesures").glob("progression_*.csv"))
     if not fichiers:
-        sys.exit("Aucun fichier spark/mesures/progression_*.csv.")
+        sys.exit("Aucun fichier spark/execution/mesures/progression_*.csv.")
     return fichiers[-1]
 
 

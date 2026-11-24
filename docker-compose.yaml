@@ -4,16 +4,20 @@ services:
     hostname: broker
     container_name: broker
     ports:
-      - '127.0.0.1:9092:9092'
+      - '127.0.0.1:9092:9092'   # ancien port sans sécurité : fermé à la fin de la migration (étape S2c)
+      - '127.0.0.1:9093:9093'   # port sécurisé : TLS + comptes SCRAM
     environment:
       KAFKA_NODE_ID: 1
-      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: 'CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT'
-      KAFKA_ADVERTISED_LISTENERS: 'PLAINTEXT_HOST://localhost:9092,PLAINTEXT://broker:19092'
       KAFKA_PROCESS_ROLES: 'broker,controller'
       KAFKA_CONTROLLER_QUORUM_VOTERS: '1@broker:29093'
-      KAFKA_LISTENERS: 'CONTROLLER://:29093,PLAINTEXT_HOST://:9092,PLAINTEXT://:19092'
-      KAFKA_INTER_BROKER_LISTENER_NAME: 'PLAINTEXT'
       KAFKA_CONTROLLER_LISTENER_NAMES: 'CONTROLLER'
+      KAFKA_INTER_BROKER_LISTENER_NAME: 'PLAINTEXT'
+      # Ports d'écoute :
+      #   PLAINTEXT / PLAINTEXT_HOST : anciens ports sans sécurité (19092 interne, 9092 machine)
+      #   INTERNE_SSL / EXTERNE_SSL  : nouveaux ports TLS + SCRAM (19093 pour Spark, 9093 pour la machine)
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: 'CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT,INTERNE_SSL:SASL_SSL,EXTERNE_SSL:SASL_SSL'
+      KAFKA_LISTENERS: 'CONTROLLER://:29093,PLAINTEXT_HOST://:9092,PLAINTEXT://:19092,INTERNE_SSL://:19093,EXTERNE_SSL://:9093'
+      KAFKA_ADVERTISED_LISTENERS: 'PLAINTEXT_HOST://localhost:9092,PLAINTEXT://broker:19092,INTERNE_SSL://broker:19093,EXTERNE_SSL://localhost:9093'
       CLUSTER_ID: '4L6g3nShT-eMCtK--X86sw'
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
       KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
@@ -22,11 +26,21 @@ services:
       KAFKA_SHARE_COORDINATOR_STATE_TOPIC_REPLICATION_FACTOR: 1
       KAFKA_SHARE_COORDINATOR_STATE_TOPIC_MIN_ISR: 1
       KAFKA_LOG_DIRS: '/var/lib/kafka/data'
-
+      # Authentification : comptes SCRAM-SHA-512 (créés par creer_comptes_kafka.py)
+      KAFKA_SASL_ENABLED_MECHANISMS: 'SCRAM-SHA-512'
+      KAFKA_OPTS: '-Djava.security.auth.login.config=/etc/kafka/jaas/kafka_server_jaas.conf'
+      # Chiffrement TLS : l'image lit ces fichiers dans /etc/kafka/secrets (dossier certs/kafka du projet).
+      # Les mots de passe restent dans des fichiers, jamais dans ce docker-compose.
+      KAFKA_SSL_KEYSTORE_FILENAME: 'kafka.p12'
+      KAFKA_SSL_KEYSTORE_TYPE: 'PKCS12'
+      KAFKA_SSL_KEYSTORE_CREDENTIALS: 'keystore_creds'
+      KAFKA_SSL_KEY_CREDENTIALS: 'keystore_creds'
     volumes:
       - kafka_data:/var/lib/kafka/data
+      - ./certs/kafka:/etc/kafka/secrets:ro
+      - ./kafka/kafka_server_jaas.conf:/etc/kafka/jaas/kafka_server_jaas.conf:ro
 
-    # ----- AJOUT : base de données des barres -----
+  # ----- base de données des barres -----
   postgres:
     image: postgres:18.7
     container_name: postgres
@@ -48,7 +62,7 @@ services:
       retries: 5
     mem_limit: 1g
 
-  # ----- AJOUT : maître Spark (et pilote des traitements) -----
+  # ----- maître Spark (et pilote des traitements) -----
   spark-master:
     build: ./spark
     image: pfe-spark:4.2.0
@@ -66,7 +80,7 @@ services:
     depends_on:
       - broker
 
-  # ----- AJOUT : travailleur Spark -----
+  # ----- travailleur Spark -----
   spark-worker:
     build: ./spark
     image: pfe-spark:4.2.0
@@ -84,8 +98,8 @@ services:
     mem_limit: 4g
     depends_on:
       - spark-master
-  
-    # ----- AJOUT : tableaux de bord -----
+
+  # ----- tableaux de bord -----
   grafana:
     image: grafana/grafana:13.3.1
     container_name: grafana
@@ -107,7 +121,7 @@ services:
 
 volumes:
   kafka_data:
-  spark_ivy:          
+  spark_ivy:
   spark_checkpoints:
   postgres_data:
   grafana_data:

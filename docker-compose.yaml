@@ -5,7 +5,7 @@
 # le scheduler), donc ni Celery, ni Redis, ni worker. Métadonnées dans la base « airflow »
 # du PostgreSQL du projet, en TLS vérifié (verify-full).
 x-airflow-commun: &airflow-commun
-  image: apache/airflow:3.3.2
+  image: pfe-airflow:3.3.2         # construite une seule fois par airflow-init (airflow/Dockerfile)
   user: '${AIRFLOW_UID:?AIRFLOW_UID manquant dans .env : lance preparer_airflow.py}:0'
   environment: &airflow-env
     AIRFLOW__CORE__EXECUTOR: LocalExecutor
@@ -21,8 +21,12 @@ x-airflow-commun: &airflow-commun
     AIRFLOW__API__SECRET_KEY: ${AIRFLOW_SECRET_KEY:?AIRFLOW_SECRET_KEY manquant dans .env}
     AIRFLOW__API__EXPOSE_CONFIG: 'false'             # l'interface n'affiche pas la configuration (secrets)
     AIRFLOW__SCHEDULER__ENABLE_HEALTH_CHECK: 'true'
+    # comptes de surveillance (DAG sante_plateforme) : droits de lecture minimaux
+    KAFKA_SURVEILLANCE_PASSWORD: ${KAFKA_SURVEILLANCE_PASSWORD:?KAFKA_SURVEILLANCE_PASSWORD manquant, lance preparer_surveillance.py}
+    SURVEILLANCE_PG_PASSWORD: ${SURVEILLANCE_PG_PASSWORD:?SURVEILLANCE_PG_PASSWORD manquant, lance preparer_surveillance.py}
   volumes:
     - ./airflow/dags:/opt/airflow/dags:ro
+    - ./airflow/plugins:/opt/airflow/plugins:ro     # code partagé par les DAG (contrôles)
     - ./airflow/logs:/opt/airflow/logs
     - ./certs/ca/ca.crt:/opt/airflow/certs/ca.crt:ro   # vérifie le certificat de PostgreSQL
   depends_on: &airflow-depends
@@ -153,8 +157,8 @@ services:
 
   # ----- travailleur Spark -----
   spark-worker:
-    build: ./spark
-    image: pfe-spark:4.2.0
+    image: pfe-spark:4.2.0          # même image que spark-master, qui est seul à la construire
+    pull_policy: never
     hostname: spark-worker
     container_name: spark-worker
     command: /opt/spark/bin/spark-class org.apache.spark.deploy.worker.Worker spark://spark-master:7077
@@ -233,6 +237,9 @@ services:
   airflow-init:
     <<: *airflow-commun
     container_name: airflow-init
+    # Seul service qui construit l'image : si les 4 services la construisaient en même temps,
+    # ils se gêneraient (« image already exists »). Les 3 autres réutilisent l'image construite.
+    build: ./airflow
     command: version
     environment:
       <<: *airflow-env
@@ -245,6 +252,7 @@ services:
   airflow-apiserver:
     <<: *airflow-commun
     container_name: airflow-apiserver
+    pull_policy: never            # image du projet, jamais téléchargée : construite par airflow-init
     command: api-server
     ports:
       - '127.0.0.1:8090:8080'     # 8080 est déjà pris par l'interface de Spark
@@ -265,6 +273,7 @@ services:
   airflow-scheduler:
     <<: *airflow-commun
     container_name: airflow-scheduler
+    pull_policy: never            # image du projet, jamais téléchargée : construite par airflow-init
     command: scheduler
     healthcheck:
       test: ['CMD', 'curl', '--fail', 'http://localhost:8974/health']
@@ -283,6 +292,7 @@ services:
   airflow-dag-processor:
     <<: *airflow-commun
     container_name: airflow-dag-processor
+    pull_policy: never            # image du projet, jamais téléchargée : construite par airflow-init
     command: dag-processor
     healthcheck:
       test: ['CMD-SHELL', 'airflow jobs check --job-type DagProcessorJob --hostname "$${HOSTNAME}"']

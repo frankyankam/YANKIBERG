@@ -49,6 +49,8 @@ SERVICES = {
     "postgres": {"fichier": "server", "noms": ["postgres", "localhost"]},
     "grafana": {"fichier": "grafana", "noms": ["grafana", "localhost"]},
 }
+# Noms pour lesquels l'autorité a le droit de signer (contrainte de noms, voir creer_autorite)
+NOMS_AUTORISES = sorted({n for conf in SERVICES.values() for n in conf["noms"]})
 
 
 def nouvelle_cle():
@@ -93,6 +95,14 @@ def creer_autorite(maintenant):
                                      data_encipherment=False, key_agreement=False,
                                      encipher_only=False, decipher_only=False), critical=True)
         .add_extension(x509.SubjectKeyIdentifier.from_public_key(cle.public_key()), critical=False)
+        # Contrainte de noms : l'autorité ne peut signer QUE pour les noms de la plateforme.
+        # Même si sa clé était volée, un certificat pour un autre nom (une banque, google.com...)
+        # serait refusé par les navigateurs et les clients TLS. Indispensable dès que l'on
+        # ajoute cette autorité aux autorités de confiance de Windows.
+        .add_extension(x509.NameConstraints(
+            permitted_subtrees=[x509.DNSName(n) for n in NOMS_AUTORISES]
+                               + [x509.IPAddress(ipaddress.ip_network("127.0.0.1/32"))],
+            excluded_subtrees=None), critical=True)
         .sign(cle, hashes.SHA256())
     )
     return cle, cert
@@ -145,7 +155,8 @@ def main():
     cle_ca, cert_ca = creer_autorite(maintenant)
     ecrire_cle(cle_ca, DOSSIER / "ca" / "ca.key")
     ecrire_certificat(cert_ca, DOSSIER / "ca" / "ca.crt")
-    print(f"Autorité de certification : certs/ca/ca.crt (valable {DUREE_AUTORITE_JOURS} jours)")
+    print(f"Autorité de certification : certs/ca/ca.crt (valable {DUREE_AUTORITE_JOURS} jours, "
+          f"limitée aux noms : {', '.join(NOMS_AUTORISES)}, 127.0.0.1)")
 
     for service, conf in SERVICES.items():
         dossier = DOSSIER / service

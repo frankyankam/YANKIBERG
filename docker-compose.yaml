@@ -139,6 +139,28 @@ services:
     depends_on:
       - spark-master
 
+  # ----- préparation du certificat HTTPS de Grafana (s'exécute puis s'arrête) -----
+  # Grafana tourne sous le compte 472, qui ne peut pas lire la clé privée de la machine
+  # (mode 600, propriétaire : toi). Ce petit service, lancé en root avec la même image,
+  # copie le certificat et la clé dans un volume en les donnant au compte 472 (clé en 600).
+  grafana-certs:
+    image: grafana/grafana:13.3.1
+    container_name: grafana-certs
+    user: '0'
+    entrypoint:
+      - sh
+      - -c
+      - |
+        set -e
+        cp /source/grafana.crt /source/grafana.key /tls/
+        chown 472:0 /tls/grafana.crt /tls/grafana.key
+        chmod 644 /tls/grafana.crt
+        chmod 600 /tls/grafana.key
+        echo "certificat de Grafana prêt"
+    volumes:
+      - ./certs/grafana:/source:ro
+      - grafana_tls:/tls
+
   # ----- tableaux de bord -----
   grafana:
     image: grafana/grafana:13.3.1
@@ -150,15 +172,27 @@ services:
       GF_USERS_ALLOW_SIGN_UP: 'false'
       GF_ANALYTICS_REPORTING_ENABLED: 'false'
       LECTEUR_PASSWORD: ${LECTEUR_PASSWORD:?LECTEUR_PASSWORD manquant dans .env}
+      # HTTPS uniquement, TLS 1.3 minimum
+      GF_SERVER_PROTOCOL: https
+      GF_SERVER_CERT_FILE: /etc/grafana/tls/grafana.crt
+      GF_SERVER_CERT_KEY: /etc/grafana/tls/grafana.key
+      GF_SERVER_MIN_TLS_VERSION: TLS1.3
+      GF_SERVER_ROOT_URL: https://localhost:${GRAFANA_PORT_HOTE:-3000}/
+      # cookie de session : envoyé seulement en HTTPS (secure), jamais à un autre site (strict)
+      GF_SECURITY_COOKIE_SECURE: 'true'
+      GF_SECURITY_COOKIE_SAMESITE: strict
     ports:
       - '127.0.0.1:${GRAFANA_PORT_HOTE:-3000}:3000'
     volumes:
       - grafana_data:/var/lib/grafana
       - ./grafana/provisioning:/etc/grafana/provisioning:ro
       - ./certs/ca/ca.crt:/etc/grafana/certs/ca.crt:ro   # vérifie le certificat de PostgreSQL
+      - grafana_tls:/etc/grafana/tls:ro                 # certificat HTTPS préparé par grafana-certs
     depends_on:
       postgres:
         condition: service_healthy
+      grafana-certs:
+        condition: service_completed_successfully
 
 volumes:
   kafka_data:
@@ -166,3 +200,4 @@ volumes:
   spark_checkpoints:
   postgres_data:
   grafana_data:
+  grafana_tls:

@@ -17,6 +17,7 @@ import base64
 import datetime
 import json
 import os
+import ssl
 import sys
 import tempfile
 import urllib.request
@@ -68,9 +69,9 @@ def main():
     for compte in MOTS_DE_PASSE:
         try:
             with psycopg.connect(**config_postgres(compte)) as conn:
-                ssl, version = conn.execute(
+                chiffre, version = conn.execute(
                     "SELECT ssl, version FROM pg_stat_ssl WHERE pid = pg_backend_pid()").fetchone()
-            resultat(ssl, f"{compte:<16} connecté, session chiffrée ({version})")
+            resultat(chiffre, f"{compte:<16} connecté, session chiffrée ({version})")
         except psycopg.OperationalError as e:
             resultat(False, f"{compte:<16} ne se connecte pas", str(e).strip())
 
@@ -102,10 +103,12 @@ def main():
     print("5. Grafana")
     port = os.getenv("GRAFANA_PORT_HOTE", "3000")
     identifiants = base64.b64encode(f"admin:{os.getenv('GRAFANA_ADMIN_PASSWORD', '')}".encode()).decode()
-    requete = urllib.request.Request(f"http://localhost:{port}/api/datasources/uid/pg-barres/health",
+    requete = urllib.request.Request(f"https://localhost:{port}/api/datasources/uid/pg-barres/health",
                                      headers={"Authorization": f"Basic {identifiants}"})
+    # Grafana est en HTTPS (étape S5) : son certificat est vérifié avec notre autorité
+    contexte = ssl.create_default_context(cafile=config_postgres("pfe_admin")["sslrootcert"])
     try:
-        with urllib.request.urlopen(requete, timeout=20) as reponse:
+        with urllib.request.urlopen(requete, timeout=20, context=contexte) as reponse:
             corps = json.load(reponse)
         resultat(corps.get("status") == "OK", f"source de données : {corps.get('message')}", str(corps))
     except urllib.error.HTTPError as e:
@@ -118,7 +121,7 @@ def main():
             "SELECT s.ssl, s.version FROM pg_stat_ssl s JOIN pg_stat_activity a USING (pid) "
             "WHERE a.usename = 'lecteur_grafana'").fetchall()
     if sessions:
-        chiffrees = sum(1 for ssl, _ in sessions if ssl)
+        chiffrees = sum(1 for chiffre_g, _ in sessions if chiffre_g)
         resultat(chiffrees == len(sessions),
                  f"{chiffrees}/{len(sessions)} connexion(s) de Grafana chiffrée(s) ({sessions[0][1]})")
     else:

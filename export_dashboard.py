@@ -21,6 +21,7 @@ import base64
 import json
 import os
 import re
+import ssl
 import sys
 import unicodedata
 import urllib.error
@@ -31,6 +32,8 @@ from pathlib import Path
 from dotenv import load_dotenv
 
 DOSSIER_SORTIE = Path("grafana/dashboards")
+# Grafana est en HTTPS : son certificat est vérifié avec notre autorité
+CONTEXTE_TLS = ssl.create_default_context(cafile="certs/ca/ca.crt")
 
 
 def nom_de_fichier(titre):
@@ -44,7 +47,7 @@ def appeler(url_base, chemin, entete_auth):
         "Authorization": entete_auth,
         "Accept": "application/json",
     })
-    with urllib.request.urlopen(requete, timeout=10) as reponse:
+    with urllib.request.urlopen(requete, timeout=10, context=CONTEXTE_TLS) as reponse:
         return json.load(reponse)
 
 
@@ -58,7 +61,7 @@ def main():
     if not mot_de_passe:
         sys.exit("GRAFANA_ADMIN_PASSWORD absent du fichier .env.")
     port = os.getenv("GRAFANA_PORT_HOTE", "3000")
-    url_base = f"http://127.0.0.1:{port}"
+    url_base = f"https://localhost:{port}"     # nom présent dans le certificat de Grafana
     jeton = base64.b64encode(f"admin:{mot_de_passe}".encode()).decode()
     entete_auth = f"Basic {jeton}"
 

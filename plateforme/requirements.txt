@@ -1,0 +1,5 @@
+fastapi==0.165.0
+uvicorn==0.54.0
+itsdangerous==2.2.0
+python-multipart==0.0.34
+psycopg[binary]==3.3.9

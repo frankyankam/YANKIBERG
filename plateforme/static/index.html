@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Yankiberg</title>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header class="entete">
+    <div class="marque"><span class="marque-point"></span>Yankiberg</div>
+    <nav class="onglets" id="onglets">
+      <button data-source="binance" class="actif">Crypto · Binance</button>
+      <button data-source="finnhub">Actions · Finnhub</button>
+    </nav>
+    <div class="entete-droite">
+      <button class="sante" id="sante" title="État de la plateforme"><span class="pastille"></span><span id="sante-texte">Plateforme</span></button>
+      <span class="horloge" id="horloge"></span>
+      <form method="post" action="/deconnexion"><button class="lien">Déconnexion</button></form>
+    </div>
+  </header>
+  <div class="detail-sante" id="detail-sante" hidden></div>
+
+  <main class="grille">
+    <aside class="panneau liste">
+      <input class="recherche" id="recherche" placeholder="Rechercher un symbole" autocomplete="off">
+      <div class="liste-entete"><span>Symbole</span><span>Cours</span><span>Var. 24 h</span></div>
+      <div class="liste-corps" id="liste"></div>
+    </aside>
+
+    <section class="centre">
+      <div class="panneau bandeau">
+        <div class="titre-symbole"><span id="symbole">–</span><span class="classe" id="classe"></span></div>
+        <div class="stat"><span>Cours</span><b id="st-cours">–</b></div>
+        <div class="stat"><span>Var. 24 h</span><b id="st-var">–</b></div>
+        <div class="stat"><span>Plus haut</span><b id="st-haut">–</b></div>
+        <div class="stat"><span>Plus bas</span><b id="st-bas">–</b></div>
+        <div class="stat"><span>VWAP</span><b id="st-vwap">–</b></div>
+        <div class="stat"><span>Volume 24 h</span><b id="st-montant">–</b></div>
+        <div class="stat"><span>Trades</span><b id="st-trades">–</b></div>
+      </div>
+      <div class="panneau graphique">
+        <div class="barre-outils">
+          <div class="horizons" id="horizons">
+            <button data-horizon="10s">10 s</button>
+            <button data-horizon="1min" class="actif">1 min</button>
+            <button data-horizon="5min">5 min</button>
+          </div>
+          <span class="direct" id="direct"><span class="pastille"></span>en direct</span>
+        </div>
+        <div class="zone-graphique" id="graphique"></div>
+      </div>
+      <div class="classements" id="classements">
+        <div class="panneau"><h3>Plus fortes hausses</h3><ol id="cl-hausses"></ol></div>
+        <div class="panneau"><h3>Plus fortes baisses</h3><ol id="cl-baisses"></ol></div>
+        <div class="panneau"><h3>Plus volatils</h3><ol id="cl-volatils"></ol></div>
+        <div class="panneau"><h3>Plus échangés</h3><ol id="cl-echanges"></ol></div>
+      </div>
+    </section>
+
+    <aside class="panneau actualites">
+      <h2>Actualités <span id="actu-symbole"></span></h2>
+      <p class="aide">Les points jaunes sur le graphique marquent l'heure de publication. Cliquez une actualité pour y aller.</p>
+      <div id="actualites"></div>
+    </aside>
+  </main>
+
+  <footer class="pied">
+    Données : Binance, Finnhub · Traitement : Kafka, Spark, PostgreSQL · Orchestration : Airflow ·
+    Graphiques : TradingView Lightweight Charts™, Copyright (c) 2025 TradingView, Inc.,
+    <a href="https://www.tradingview.com/" target="_blank" rel="noopener noreferrer">tradingview.com</a>
+  </footer>
+
+  <script src="/static/vendor/lightweight-charts.standalone.production.js"></script>
+  <script src="/static/app.js"></script>
+</body>
+</html>

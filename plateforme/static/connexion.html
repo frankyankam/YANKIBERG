@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Connexion · Yankiberg</title>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body class="page-connexion">
+  <main class="carte-connexion">
+    <div class="marque"><span class="marque-point"></span>Yankiberg</div>
+    <p class="sous-titre">Analyse des marchés en temps réel</p>
+    <form method="post" action="/connexion" autocomplete="off">
+      <label for="utilisateur">Identifiant</label>
+      <input id="utilisateur" name="utilisateur" value="analyste" required>
+      <label for="mot_de_passe">Mot de passe</label>
+      <input id="mot_de_passe" name="mot_de_passe" type="password" required autofocus>
+      <p id="erreur" class="erreur" hidden></p>
+      <button type="submit">Se connecter</button>
+    </form>
+    <p class="mention">Connexion chiffrée (TLS) · session de 8 heures</p>
+  </main>
+  <script src="/static/connexion.js"></script>
+</body>
+</html>

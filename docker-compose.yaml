@@ -312,6 +312,31 @@ services:
       airflow-init:
         condition: service_completed_successfully
 
+  # ----- interface web de la plateforme (API FastAPI + page web) -----
+  # HTTPS (TLS 1.3, certificat de l'autorité de la plateforme), connexion obligatoire,
+  # compte PostgreSQL en lecture seule. Le code est monté en lecture seule depuis ./plateforme.
+  plateforme:
+    build: ./plateforme
+    image: pfe-plateforme:1.0
+    container_name: plateforme
+    user: '${PLATEFORME_UID:?PLATEFORME_UID manquant, lance preparer_plateforme.py}'
+    environment:
+      PLATEFORME_MOT_DE_PASSE: ${PLATEFORME_MOT_DE_PASSE:?PLATEFORME_MOT_DE_PASSE manquant, lance preparer_plateforme.py}
+      PLATEFORME_CLE_SESSION: ${PLATEFORME_CLE_SESSION:?PLATEFORME_CLE_SESSION manquant, lance preparer_plateforme.py}
+      PLATEFORME_PG_PASSWORD: ${PLATEFORME_PG_PASSWORD:?PLATEFORME_PG_PASSWORD manquant, lance preparer_plateforme.py}
+      CA_PLATEFORME: /certs/ca.crt
+    volumes:
+      - ./plateforme:/app:ro
+      - ./certs/ca/ca.crt:/certs/ca.crt:ro                 # vérifie le certificat de PostgreSQL
+      - ./certs/plateforme:/certs/plateforme:ro            # certificat HTTPS de l'interface
+    ports:
+      - '127.0.0.1:8443:8443'
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+    mem_limit: 512m
+
 volumes:
   kafka_data:
   spark_ivy:

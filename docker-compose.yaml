@@ -57,11 +57,39 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD manquant dans .env}
       ECRIVAIN_PASSWORD: ${ECRIVAIN_PASSWORD:?ECRIVAIN_PASSWORD manquant dans .env}
       LECTEUR_PASSWORD: ${LECTEUR_PASSWORD:?LECTEUR_PASSWORD manquant dans .env}
+    # TLS : PostgreSQL refuse de démarrer si sa clé privée est lisible par un autre compte
+    # que le sien. Au démarrage (encore en root), on copie donc le certificat et la clé dans
+    # le conteneur en les donnant au compte postgres (clé en mode 600), puis on lance le
+    # démarrage normal de l'image. Rien n'est modifié sur le disque de la machine.
+    entrypoint:
+      - bash
+      - -c
+      - |
+        set -e
+        install -d -o postgres -g postgres -m 700 /etc/postgresql/tls
+        install -o postgres -g postgres -m 644 /certs-source/server.crt /etc/postgresql/tls/server.crt
+        install -o postgres -g postgres -m 600 /certs-source/server.key /etc/postgresql/tls/server.key
+        exec docker-entrypoint.sh "$$@"
+      - docker-entrypoint.sh
+    command:
+      - postgres
+      - -c
+      - ssl=on
+      - -c
+      - ssl_cert_file=/etc/postgresql/tls/server.crt
+      - -c
+      - ssl_key_file=/etc/postgresql/tls/server.key
+      - -c
+      - ssl_min_protocol_version=TLSv1.3
+      - -c
+      - hba_file=/etc/postgresql/pg_hba.conf
     ports:
       - '127.0.0.1:${POSTGRES_PORT_HOTE:-15432}:5432'
     volumes:
       - postgres_data:/var/lib/postgresql
       - ./postgres/init:/docker-entrypoint-initdb.d:ro
+      - ./postgres/pg_hba.conf:/etc/postgresql/pg_hba.conf:ro   # refuse tout accès réseau non chiffré
+      - ./certs/postgres:/certs-source:ro                       # certificat et clé, copiés au démarrage
     healthcheck:
       test: ['CMD-SHELL', 'pg_isready -U pfe_admin -d pfe']
       interval: 10s
@@ -127,6 +155,7 @@ services:
     volumes:
       - grafana_data:/var/lib/grafana
       - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./certs/ca/ca.crt:/etc/grafana/certs/ca.crt:ro   # vérifie le certificat de PostgreSQL
     depends_on:
       postgres:
         condition: service_healthy

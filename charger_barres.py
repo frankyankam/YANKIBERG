@@ -29,6 +29,7 @@ import time
 import uuid
 
 import psycopg
+from config_postgres import config_postgres
 from confluent_kafka import Consumer
 from config_kafka import config_kafka
 from dotenv import load_dotenv
@@ -42,13 +43,7 @@ TAILLE_LOT = 500                    # messages lus au maximum avant une écritur
 ATTENTE_LOT_S = 1.0                 # attente maximale pour remplir un lot
 PERIODE_BILAN_S = 30
 
-CONNEXION_PG = {
-    "host": "localhost",
-    "port": int(os.getenv("POSTGRES_PORT_HOTE", "15432")),
-    "dbname": "pfe",
-    "user": "ecrivain_barres",
-    "password": os.getenv("ECRIVAIN_PASSWORD"),
-}
+CONNEXION_PG = config_postgres("ecrivain_barres")   # TLS vérifié, voir config_postgres.py
 
 # Les 17 champs d'une barre, dans l'ordre de COLONNES_BARRE (barres.py) et de la table
 COLONNES = [

@@ -28,6 +28,7 @@ from pathlib import Path
 import psycopg
 from dotenv import dotenv_values
 from psycopg import sql
+from config_postgres import config_postgres
 
 COMPTES = [
     ("pfe_admin", "POSTGRES_PASSWORD"),
@@ -40,8 +41,8 @@ BASE = "pfe"
 
 
 def connexion(port, utilisateur, mot_de_passe):
-    return psycopg.connect(host="127.0.0.1", port=port, dbname=BASE, user=utilisateur,
-                           password=mot_de_passe, connect_timeout=5)
+    # TLS vérifié (verify-full), voir config_postgres.py
+    return psycopg.connect(**config_postgres(utilisateur, mot_de_passe, port=port))
 
 
 def ecrire_env(nouveaux):

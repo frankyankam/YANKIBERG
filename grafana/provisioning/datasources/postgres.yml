@@ -2,6 +2,10 @@
 # l'identique à chaque démarrage, sans configuration manuelle dans l'interface.
 # Grafana se connecte avec le rôle lecteur_grafana (lecture seule) ; le mot de passe
 # vient de la variable d'environnement LECTEUR_PASSWORD, donc du fichier .env.
+#
+# Connexion chiffrée par TLS et serveur vérifié (verify-full) : le certificat présenté par
+# PostgreSQL doit être signé par notre autorité (ca.crt, monté en lecture seule) et porter
+# le nom « postgres », celui de l'adresse ci-dessous. Sinon Grafana refuse la connexion.
 apiVersion: 1
 
 datasources:
@@ -15,7 +19,9 @@ datasources:
     editable: false
     jsonData:
       database: pfe
-      sslmode: disable          # réseau interne Docker ; TLS en perspective
+      sslmode: verify-full
+      tlsConfigurationMethod: file-path
+      sslRootCertFile: /etc/grafana/certs/ca.crt
       postgresVersion: 1800
       timescaledb: false
     secureJsonData:

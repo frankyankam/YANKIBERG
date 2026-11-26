@@ -18,3 +18,4 @@ rapport/
 .env.*
 !.env.example
 spark/execution/
+airflow/logs/

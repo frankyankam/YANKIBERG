@@ -1,3 +1,34 @@
+# ----- configuration commune des trois services Airflow -----
+# Airflow orchestre les tâches périodiques autour du flux (surveillance, actualités) ;
+# il ne lance pas le streaming, qui tourne en continu (adaptateurs, Spark, chargeur).
+# Version allégée de l'installation officielle : LocalExecutor (les tâches s'exécutent dans
+# le scheduler), donc ni Celery, ni Redis, ni worker. Métadonnées dans la base « airflow »
+# du PostgreSQL du projet, en TLS vérifié (verify-full).
+x-airflow-commun: &airflow-commun
+  image: apache/airflow:3.3.2
+  user: '${AIRFLOW_UID:?AIRFLOW_UID manquant dans .env : lance preparer_airflow.py}:0'
+  environment: &airflow-env
+    AIRFLOW__CORE__EXECUTOR: LocalExecutor
+    AIRFLOW__CORE__PARALLELISM: 4                    # 4 tâches en même temps au plus : économise la mémoire
+    AIRFLOW__CORE__LOAD_EXAMPLES: 'false'
+    AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: 'false'
+    AIRFLOW__CORE__AUTH_MANAGER: airflow.providers.fab.auth_manager.fab_auth_manager.FabAuthManager
+    AIRFLOW__CORE__EXECUTION_API_SERVER_URL: http://airflow-apiserver:8080/execution/
+    AIRFLOW__CORE__DEFAULT_TIMEZONE: utc
+    AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:${AIRFLOW_DB_PASSWORD:?AIRFLOW_DB_PASSWORD manquant dans .env}@postgres:5432/airflow?sslmode=verify-full&sslrootcert=/opt/airflow/certs/ca.crt
+    AIRFLOW__CORE__FERNET_KEY: ${AIRFLOW_FERNET_KEY:?AIRFLOW_FERNET_KEY manquant dans .env}
+    AIRFLOW__API_AUTH__JWT_SECRET: ${AIRFLOW_JWT_SECRET:?AIRFLOW_JWT_SECRET manquant dans .env}
+    AIRFLOW__API__SECRET_KEY: ${AIRFLOW_SECRET_KEY:?AIRFLOW_SECRET_KEY manquant dans .env}
+    AIRFLOW__API__EXPOSE_CONFIG: 'false'             # l'interface n'affiche pas la configuration (secrets)
+    AIRFLOW__SCHEDULER__ENABLE_HEALTH_CHECK: 'true'
+  volumes:
+    - ./airflow/dags:/opt/airflow/dags:ro
+    - ./airflow/logs:/opt/airflow/logs
+    - ./certs/ca/ca.crt:/opt/airflow/certs/ca.crt:ro   # vérifie le certificat de PostgreSQL
+  depends_on: &airflow-depends
+    postgres:
+      condition: service_healthy
+
 services:
   broker:
     image: apache/kafka:4.3.1
@@ -57,6 +88,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD manquant dans .env}
       ECRIVAIN_PASSWORD: ${ECRIVAIN_PASSWORD:?ECRIVAIN_PASSWORD manquant dans .env}
       LECTEUR_PASSWORD: ${LECTEUR_PASSWORD:?LECTEUR_PASSWORD manquant dans .env}
+      AIRFLOW_DB_PASSWORD: ${AIRFLOW_DB_PASSWORD:?AIRFLOW_DB_PASSWORD manquant dans .env}   # 03_airflow.sh
     # TLS : PostgreSQL refuse de démarrer si sa clé privée est lisible par un autre compte
     # que le sien. Au démarrage (encore en root), on copie donc le certificat et la clé dans
     # le conteneur en les donnant au compte postgres (clé en mode 600), puis on lance le
@@ -192,6 +224,77 @@ services:
       postgres:
         condition: service_healthy
       grafana-certs:
+        condition: service_completed_successfully
+
+
+  # ----- Airflow : initialisation (s'exécute puis s'arrête) -----
+  # Crée ou met à jour les tables d'Airflow dans sa base, puis le compte « admin » de
+  # l'interface, avec le mot de passe de .env (AIRFLOW_ADMIN_PASSWORD).
+  airflow-init:
+    <<: *airflow-commun
+    container_name: airflow-init
+    command: version
+    environment:
+      <<: *airflow-env
+      _AIRFLOW_DB_MIGRATE: 'true'
+      _AIRFLOW_WWW_USER_CREATE: 'true'
+      _AIRFLOW_WWW_USER_USERNAME: admin
+      _AIRFLOW_WWW_USER_PASSWORD: ${AIRFLOW_ADMIN_PASSWORD:?AIRFLOW_ADMIN_PASSWORD manquant dans .env}
+
+  # ----- Airflow : interface web et API -----
+  airflow-apiserver:
+    <<: *airflow-commun
+    container_name: airflow-apiserver
+    command: api-server
+    ports:
+      - '127.0.0.1:8090:8080'     # 8080 est déjà pris par l'interface de Spark
+    healthcheck:
+      test: ['CMD', 'curl', '--fail', 'http://localhost:8080/api/v2/monitor/health']
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    restart: unless-stopped
+    mem_limit: 1g
+    depends_on:
+      <<: *airflow-depends
+      airflow-init:
+        condition: service_completed_successfully
+
+  # ----- Airflow : planificateur (et exécution des tâches, LocalExecutor) -----
+  airflow-scheduler:
+    <<: *airflow-commun
+    container_name: airflow-scheduler
+    command: scheduler
+    healthcheck:
+      test: ['CMD', 'curl', '--fail', 'http://localhost:8974/health']
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    restart: unless-stopped
+    mem_limit: 1g
+    depends_on:
+      <<: *airflow-depends
+      airflow-init:
+        condition: service_completed_successfully
+
+  # ----- Airflow : lecture des fichiers de DAG -----
+  airflow-dag-processor:
+    <<: *airflow-commun
+    container_name: airflow-dag-processor
+    command: dag-processor
+    healthcheck:
+      test: ['CMD-SHELL', 'airflow jobs check --job-type DagProcessorJob --hostname "$${HOSTNAME}"']
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    restart: unless-stopped
+    mem_limit: 512m
+    depends_on:
+      <<: *airflow-depends
+      airflow-init:
         condition: service_completed_successfully
 
 volumes:

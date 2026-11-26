@@ -21,7 +21,7 @@ body {
   font: 13px/1.4 "Segoe UI", system-ui, -apple-system, sans-serif;
   display: flex; flex-direction: column;
 }
-button { font: inherit; color: inherit; cursor: pointer; }
+button { font: inherit; color: inherit; cursor: pointer; white-space: nowrap; }
 a { color: var(--lien); }
 .hausse { color: var(--hausse); }
 .baisse { color: var(--baisse); }
@@ -140,8 +140,37 @@ a { color: var(--lien); }
 .erreur { color: var(--baisse); margin: 12px 0 0; }
 .mention { color: var(--texte-2); font-size: 11px; margin: 18px 0 0; text-align: center; }
 
+/* ----- écrans moyens : actualités sous le graphique, la page défile ----- */
 @media (max-width: 1200px) {
-  .grille { grid-template-columns: 240px minmax(0, 1fr); }
-  .actualites { grid-column: 1 / -1; max-height: 320px; }
+  html, body { height: auto; min-height: 100%; }
+  .grille { flex: none; grid-template-columns: 240px minmax(0, 1fr); }
+  .liste { max-height: 78vh; }
+  .graphique { min-height: 440px; }
+  .actualites { grid-column: 1 / -1; max-height: 420px; }
   .classements { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* ----- tablettes et téléphones : une seule colonne ----- */
+@media (max-width: 760px) {
+  .entete { flex-wrap: wrap; height: auto; gap: 8px; padding: 8px 12px; }
+  .marque { font-size: 15px; }
+  .entete-droite { margin-left: auto; gap: 10px; }
+  .horloge { display: none; }
+  .sante #sante-texte { display: none; }
+  .onglets { order: 3; width: 100%; }
+  .onglets button { flex: 1; }
+  .detail-sante { left: 8px; right: 8px; width: auto; top: 96px; }
+  .detail-sante div { grid-template-columns: 64px 58px 1fr; }
+
+  .grille { grid-template-columns: minmax(0, 1fr); padding: 6px; gap: 6px; }
+  .centre { order: 1; }
+  .liste { order: 2; max-height: 300px; }
+  .actualites { order: 3; grid-column: auto; max-height: 460px; }
+
+  .bandeau { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 12px; padding: 10px 12px; }
+  .titre-symbole { grid-column: 1 / -1; margin: 0; }
+  .graphique { min-height: 0; height: 58vh; flex: none; }
+  .classements { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .pied { font-size: 10px; }
+  .carte-connexion { width: calc(100% - 32px); padding: 24px; }
 }

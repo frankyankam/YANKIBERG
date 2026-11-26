@@ -1,0 +1,243 @@
+{
+  "detail": {
+    "uid": "adhc47s",
+    "panneau": {
+      "id": 101,
+      "type": "table",
+      "title": "Actualités : $symbole",
+      "gridPos": {
+        "h": 9,
+        "w": 24,
+        "x": 0,
+        "y": 26
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "pg-barres"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "pg-barres"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT a.publie_le AS \"Publiée le\", a.source AS \"Source\", a.titre AS \"Titre\", a.url FROM actualites a JOIN actualites_symboles s ON s.id = a.id WHERE s.symbole = '$symbole' ORDER BY a.publie_le DESC LIMIT 50"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Titre"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Lire l'article",
+                    "url": "${__data.fields.url}",
+                    "targetBlank": true
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "url"
+            },
+            "properties": [
+              {
+                "id": "custom.hidden",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Publiée le"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 170
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Source"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 130
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      }
+    },
+    "annotation": {
+      "name": "Actualités",
+      "enable": true,
+      "hide": false,
+      "iconColor": "#FF9830",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "pg-barres"
+      },
+      "target": {
+        "refId": "Anno",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "pg-barres"
+        },
+        "format": "table",
+        "rawQuery": true,
+        "editorMode": "code",
+        "rawSql": "SELECT a.publie_le AS time, a.titre AS text, a.source AS tags FROM actualites a JOIN actualites_symboles s ON s.id = a.id WHERE s.symbole = '$symbole' AND $__timeFilter(a.publie_le) ORDER BY 1"
+      },
+      "filter": {
+        "exclude": false,
+        "ids": [
+          1
+        ]
+      }
+    }
+  },
+  "marches": {
+    "uid": "adf7dlx",
+    "panneau": {
+      "id": 101,
+      "type": "table",
+      "title": "Dernières actualités",
+      "description": "Binance : actualités crypto. Finnhub : actualités des entreprises suivies et grandes nouvelles.",
+      "gridPos": {
+        "h": 9,
+        "w": 24,
+        "x": 0,
+        "y": 19
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "pg-barres"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "pg-barres"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT a.publie_le AS \"Publiée le\", CASE a.categorie WHEN 'crypto' THEN 'Crypto' WHEN 'entreprise' THEN 'Entreprise' ELSE 'Générale' END AS \"Catégorie\", coalesce((SELECT string_agg(s.symbole, ', ' ORDER BY s.symbole) FROM actualites_symboles s WHERE s.id = a.id), '') AS \"Symboles\", a.source AS \"Source\", a.titre AS \"Titre\", a.url FROM actualites a WHERE ('$source' = 'binance' AND a.categorie = 'crypto') OR ('$source' = 'finnhub' AND a.categorie IN ('entreprise', 'general')) ORDER BY a.publie_le DESC LIMIT 30"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Titre"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Lire l'article",
+                    "url": "${__data.fields.url}",
+                    "targetBlank": true
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "url"
+            },
+            "properties": [
+              {
+                "id": "custom.hidden",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Publiée le"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 170
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Source"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 130
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Catégorie"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 100
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Symboles"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 150
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      }
+    },
+    "annotation": null
+  }
+}

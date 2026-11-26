@@ -12,6 +12,33 @@
         "iconColor": "rgba(0, 211, 255, 1)",
         "name": "Annotations & Alerts",
         "type": "dashboard"
+      },
+      {
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "pg-barres"
+        },
+        "enable": true,
+        "filter": {
+          "exclude": false,
+          "ids": [
+            1
+          ]
+        },
+        "hide": false,
+        "iconColor": "#FF9830",
+        "name": "Actualités",
+        "target": {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "pg-barres"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT a.publie_le AS time, a.titre AS text, a.source AS tags FROM actualites a JOIN actualites_symboles s ON s.id = a.id WHERE s.symbole = '$symbole' AND $__timeFilter(a.publie_le) ORDER BY 1",
+          "refId": "Anno"
+        }
       }
     ]
   },
@@ -714,6 +741,97 @@
       ],
       "title": "Nombre de trades",
       "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "pg-barres"
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Titre"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "targetBlank": true,
+                    "title": "Lire l'article",
+                    "url": "${__data.fields.url}"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "url"
+            },
+            "properties": [
+              {
+                "id": "custom.hidden",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Publiée le"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 170
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Source"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 130
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 24,
+        "x": 0,
+        "y": 26
+      },
+      "id": 101,
+      "options": {
+        "cellHeight": "sm",
+        "showHeader": true
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "pg-barres"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT a.publie_le AS \"Publiée le\", a.source AS \"Source\", a.titre AS \"Titre\", a.url FROM actualites a JOIN actualites_symboles s ON s.id = a.id WHERE s.symbole = '$symbole' ORDER BY a.publie_le DESC LIMIT 50",
+          "refId": "A"
+        }
+      ],
+      "title": "Actualités : $symbole",
+      "type": "table"
     }
   ],
   "preload": false,
@@ -832,5 +950,5 @@
   "timezone": "browser",
   "title": "Détail",
   "uid": "adhc47s",
-  "version": 20
+  "version": 21
 }

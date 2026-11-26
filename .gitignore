@@ -19,3 +19,4 @@ rapport/
 !.env.example
 spark/execution/
 airflow/logs/
+grafana/sauvegardes/

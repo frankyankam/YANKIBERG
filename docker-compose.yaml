@@ -24,9 +24,14 @@ x-airflow-commun: &airflow-commun
     # comptes de surveillance (DAG sante_plateforme) : droits de lecture minimaux
     KAFKA_SURVEILLANCE_PASSWORD: ${KAFKA_SURVEILLANCE_PASSWORD:?KAFKA_SURVEILLANCE_PASSWORD manquant, lance preparer_surveillance.py}
     SURVEILLANCE_PG_PASSWORD: ${SURVEILLANCE_PG_PASSWORD:?SURVEILLANCE_PG_PASSWORD manquant, lance preparer_surveillance.py}
+    # actualités (DAG actualites_marches) : clé de l'API Finnhub et compte PostgreSQL dédié
+    FINNHUB_API_KEY: ${FINNHUB_API_KEY:?FINNHUB_API_KEY manquant dans .env}
+    ACTUALITES_PG_PASSWORD: ${ACTUALITES_PG_PASSWORD:?ACTUALITES_PG_PASSWORD manquant, lance preparer_actualites.py}
   volumes:
     - ./airflow/dags:/opt/airflow/dags:ro
-    - ./airflow/plugins:/opt/airflow/plugins:ro     # code partagé par les DAG (contrôles)
+    - ./airflow/plugins:/opt/airflow/plugins:ro     # code partagé par les DAG (contrôles, actualités)
+    - ./symboles_finnhub.json:/opt/airflow/donnees/symboles_finnhub.json:ro   # actions suivies
+    - ./symboles_binance.json:/opt/airflow/donnees/symboles_binance.json:ro   # paires suivies
     - ./airflow/logs:/opt/airflow/logs
     - ./certs/ca/ca.crt:/opt/airflow/certs/ca.crt:ro   # vérifie le certificat de PostgreSQL
   depends_on: &airflow-depends

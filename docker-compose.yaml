@@ -43,6 +43,7 @@ services:
     image: apache/kafka:4.3.1
     hostname: broker
     container_name: broker
+    restart: unless-stopped
     ports:
       - '127.0.0.1:9093:9093'   # seul accès depuis la machine : TLS + comptes SCRAM
     environment:
@@ -91,6 +92,7 @@ services:
   postgres:
     image: postgres:18.7
     container_name: postgres
+    restart: unless-stopped
     environment:
       POSTGRES_DB: pfe
       POSTGRES_USER: pfe_admin
@@ -144,19 +146,19 @@ services:
     image: pfe-spark:4.2.0
     hostname: spark-master
     container_name: spark-master
+    restart: unless-stopped
     command: /opt/spark/bin/spark-class org.apache.spark.deploy.master.Master
     environment:
       # mot de passe du compte Kafka « spark », lu par spark/config_kafka_spark.py
       KAFKA_SPARK_PASSWORD: ${KAFKA_SPARK_PASSWORD:?KAFKA_SPARK_PASSWORD manquant dans .env}
     ports:
       - '127.0.0.1:8080:8080'   # interface du cluster
-      - '127.0.0.1:4040:4040'   # interface du traitement en cours
     volumes:
       - ./spark:/app
       - spark_ivy:/opt/spark/ivy
       - spark_checkpoints:/opt/spark/checkpoints
       - ./certs/ca/ca.crt:/opt/spark/certs/ca.crt:ro   # certificat de l'autorité : vérifie le broker
-    mem_limit: 2g
+    mem_limit: 1g                  # le programme pilote tourne dans spark-pipeline
     depends_on:
       - broker
 
@@ -166,6 +168,7 @@ services:
     pull_policy: never
     hostname: spark-worker
     container_name: spark-worker
+    restart: unless-stopped
     command: /opt/spark/bin/spark-class org.apache.spark.deploy.worker.Worker spark://spark-master:7077
     environment:
       SPARK_WORKER_CORES: 6
@@ -206,6 +209,7 @@ services:
   grafana:
     image: grafana/grafana:13.3.1
     container_name: grafana
+    restart: unless-stopped
     environment:
       GF_SECURITY_ADMIN_USER: admin
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?GRAFANA_ADMIN_PASSWORD manquant dans .env}
@@ -336,6 +340,115 @@ services:
         condition: service_healthy
     restart: unless-stopped
     mem_limit: 512m
+
+  # ===== Chaîne temps réel : services qui redémarrent seuls =====
+  # Ordre de démarrage : broker et postgres, puis spark-pipeline (sain), puis adaptateurs et chargeur.
+  # Chaque conteneur ne reçoit que ses fichiers (lecture seule) et son mot de passe : jamais .env.
+
+  # ----- pipeline Spark : étages 1 (qualité) et 2 (barres), programme pilote -----
+  # Arrêt propre : docker compose stop spark-pipeline (le script crée alors le fichier ARRET).
+  spark-pipeline:
+    image: pfe-spark:4.2.0          # même image que spark-master, qui est seul à la construire
+    pull_policy: never
+    hostname: spark-pipeline
+    container_name: spark-pipeline
+    command: ['bash', '/app/lancer_pipeline.sh']
+    environment:
+      KAFKA_SPARK_PASSWORD: ${KAFKA_SPARK_PASSWORD:?KAFKA_SPARK_PASSWORD manquant dans .env}
+    ports:
+      - '127.0.0.1:4040:4040'   # interface du traitement en cours
+    volumes:
+      - ./spark:/app
+      - spark_ivy:/opt/spark/ivy
+      - spark_checkpoints:/opt/spark/checkpoints
+      - ./certs/ca/ca.crt:/opt/spark/certs/ca.crt:ro
+    healthcheck:
+      test: ['CMD', 'python3', '-c', "import urllib.request; urllib.request.urlopen('http://localhost:4040/api/v1/applications', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 180s
+    stop_grace_period: 90s          # laisse le temps de terminer les lots en cours
+    restart: unless-stopped
+    mem_limit: 2g
+    depends_on:
+      - broker
+      - spark-worker
+
+  # ----- adaptateur Binance -----
+  adaptateur-binance:
+    build: ./ingestion
+    image: pfe-ingestion:1.0
+    container_name: adaptateur-binance
+    user: '${PLATEFORME_UID:?PLATEFORME_UID manquant, lance preparer_plateforme.py}'
+    command: ['python', '/opt/ingestion/lancer.py', 'adaptateur_binance.py']
+    environment:
+      PYTHONUNBUFFERED: '1'
+      KAFKA_BOOTSTRAP: broker:19093       # port sécurisé interne au réseau Docker
+      KAFKA_ADAPTATEUR_PASSWORD: ${KAFKA_ADAPTATEUR_PASSWORD:?KAFKA_ADAPTATEUR_PASSWORD manquant dans .env}
+    volumes:
+      - ./adaptateur_binance.py:/app/adaptateur_binance.py:ro
+      - ./config_kafka.py:/app/config_kafka.py:ro
+      - ./symboles_binance.json:/app/symboles_binance.json:ro
+      - ./certs/ca/ca.crt:/app/certs/ca/ca.crt:ro
+    stop_grace_period: 20s          # laisse le temps d'envoyer les derniers messages à Kafka
+    restart: unless-stopped
+    mem_limit: 256m
+    depends_on:
+      spark-pipeline:
+        condition: service_healthy
+
+  # ----- adaptateur Finnhub -----
+  adaptateur-finnhub:
+    image: pfe-ingestion:1.0
+    pull_policy: never              # image construite par adaptateur-binance
+    container_name: adaptateur-finnhub
+    user: '${PLATEFORME_UID:?PLATEFORME_UID manquant, lance preparer_plateforme.py}'
+    command: ['python', '/opt/ingestion/lancer.py', 'adaptateur_finnhub.py']
+    environment:
+      PYTHONUNBUFFERED: '1'
+      KAFKA_BOOTSTRAP: broker:19093
+      KAFKA_ADAPTATEUR_PASSWORD: ${KAFKA_ADAPTATEUR_PASSWORD:?KAFKA_ADAPTATEUR_PASSWORD manquant dans .env}
+      FINNHUB_API_KEY: ${FINNHUB_API_KEY:?FINNHUB_API_KEY manquant dans .env}
+    volumes:
+      - ./adaptateur_finnhub.py:/app/adaptateur_finnhub.py:ro
+      - ./config_kafka.py:/app/config_kafka.py:ro
+      - ./symboles_finnhub.json:/app/symboles_finnhub.json:ro
+      - ./certs/ca/ca.crt:/app/certs/ca/ca.crt:ro
+    stop_grace_period: 20s
+    restart: unless-stopped
+    mem_limit: 256m
+    depends_on:
+      spark-pipeline:
+        condition: service_healthy
+
+  # ----- chargeur : topic barres vers PostgreSQL -----
+  chargeur:
+    image: pfe-ingestion:1.0
+    pull_policy: never              # image construite par adaptateur-binance
+    container_name: chargeur
+    user: '${PLATEFORME_UID:?PLATEFORME_UID manquant, lance preparer_plateforme.py}'
+    command: ['python', '/opt/ingestion/lancer.py', 'charger_barres.py']
+    environment:
+      PYTHONUNBUFFERED: '1'
+      KAFKA_BOOTSTRAP: broker:19093
+      KAFKA_CHARGEUR_PASSWORD: ${KAFKA_CHARGEUR_PASSWORD:?KAFKA_CHARGEUR_PASSWORD manquant dans .env}
+      POSTGRES_HOTE: postgres             # nom présent dans le certificat de PostgreSQL
+      POSTGRES_PORT: '5432'
+      ECRIVAIN_PASSWORD: ${ECRIVAIN_PASSWORD:?ECRIVAIN_PASSWORD manquant dans .env}
+    volumes:
+      - ./charger_barres.py:/app/charger_barres.py:ro
+      - ./config_kafka.py:/app/config_kafka.py:ro
+      - ./config_postgres.py:/app/config_postgres.py:ro
+      - ./certs/ca/ca.crt:/app/certs/ca/ca.crt:ro
+    stop_grace_period: 20s
+    restart: unless-stopped
+    mem_limit: 256m
+    depends_on:
+      postgres:
+        condition: service_healthy
+      spark-pipeline:
+        condition: service_healthy
 
 volumes:
   kafka_data:

@@ -20,3 +20,4 @@ rapport/
 spark/execution/
 airflow/logs/
 grafana/sauvegardes/
+*:Zone.Identifier

@@ -2,7 +2,7 @@
 
 **Plateforme Big Data d'analyse des marchés financiers en temps réel**
 
-Projet de fin d'études, Master 2 Data & Intelligence Artificielle, Institut F2I, 2026.
+Projet de fin d'études, Master 2 Data Engineering, Institut F2I, 2026.
 Auteur : Frank Yankam.
 
 Yankiberg collecte en continu les transactions réelles de 50 paires de cryptomonnaies (Binance) et de 40 actions américaines (Finnhub), contrôle leur qualité, les agrège en barres de prix sur trois horizons, puis les restitue à un analyste dans une interface web dédiée, avec les actualités de chaque symbole. Toute la plateforme repose sur des logiciels libres, dans une architecture Kappa, et chaque résultat annoncé ci-dessous a été mesuré.
